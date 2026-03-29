@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import MobileNav from "@/components/MobileNav";
@@ -8,42 +8,44 @@ import Link from "next/link";
 
 const categories = ["Art", "DIY", "Woodworking", "Fashion", "Photography", "Interior"];
 
-const cards = [
+interface Pin {
+  id: string;
+  title: string;
+  description: string | null;
+  imageUrl: string;
+  sourceUrl: string;
+  sourceName: string;
+  author: string | null;
+  tags: string;
+  contentType: string;
+  status: string;
+  matchScore: number | null;
+  category: string | null;
+  price: number | null;
+  currency: string | null;
+}
+
+// Fallback cards when API has no data
+const fallbackCards = [
   {
-    src: "https://lh3.googleusercontent.com/aida-public/AB6AXuDr5ZPB30WU0740zD6Lxd6CnNuDADt6pEZSLo0DaS8OUK5TSZjjEcuuoUm9De_v7wj33yAs5165G3sL-ed2PenHNAIQt3X1Pgw9SpaztqDOCNWllJHMNkOOWfW7cEsie8kOOFKmZP3JiyYvPhfJhoqHGSQ0W3tQRV-aBIrNSdlmUa9LHrop7FNWhJPOlLGbEVcNaN_JHp8AbdMUAF-d1DGTYgCGXrc2XDnwIFppmVUJACkzkwClOO-NqUb0yoMEQGcZ5sx4Lw9IKF4",
+    id: "f1",
     title: "Ephemeral Violets",
-    by: "Artisan Collective",
-    type: "real" as const,
+    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuDr5ZPB30WU0740zD6Lxd6CnNuDADt6pEZSLo0DaS8OUK5TSZjjEcuuoUm9De_v7wj33yAs5165G3sL-ed2PenHNAIQt3X1Pgw9SpaztqDOCNWllJHMNkOOWfW7cEsie8kOOFKmZP3JiyYvPhfJhoqHGSQ0W3tQRV-aBIrNSdlmUa9LHrop7FNWhJPOlLGbEVcNaN_JHp8AbdMUAF-d1DGTYgCGXrc2XDnwIFppmVUJACkzkwClOO-NqUb0yoMEQGcZ5sx4Lw9IKF4",
+    author: "Artisan Collective",
+    contentType: "real",
+    sourceName: "Aura",
+    sourceUrl: "#",
+    description: null, tags: "[]", status: "approved", matchScore: null, category: null, price: null, currency: null,
   },
   {
-    src: "https://lh3.googleusercontent.com/aida-public/AB6AXuDnCDzBJilpT3QbLdh5XujHe6DsjytXa8fNXxdDDbj-sYgZJjhr9zEHMnfVfVkUVHJmpmQog0avn_61bJdPy3GenBHbMmwilXFiCO1A_NkVGf3azD5tFLtkM3r4t1fCnUGn91Ruc4ahgzPohnRhF9yYz11StY97O45JCfXX3vZ9fwd0Ep1hVgf3InISxDo428T3gJcaEXjSzyb-Mqk0xFjUhN--V9LfPEabRt760VK6HvYpTW2ZswaM3cWG9a6Gstn1deAO39Tzqpw",
+    id: "f2",
     title: "Shadow Geometry",
-    by: "Creative Hub",
-    type: "ai" as const,
-  },
-  {
-    src: "https://lh3.googleusercontent.com/aida-public/AB6AXuA1izcGJwkOiR-NKqGdu7M2IpSzk57ok1Mii5TL8j_-H2E8IjzyUpTPNJ4QykNoZkM3KD-vJwjWGIidIU64sWo1DvEtM8PMWm3XpQAaooDiX9K3yUC_0oO_YlZ0_Ph9Zh36RkyMbeS-wnhipOKFUtdkv7igTVVbhFuiVZEonaydencKhR2atxN2I7OtC6AdVC0E8aIAE6F1HzoV38YPUupn8Yfgw78lEoSYXJo0HXAP64CBSgXo3ZdkzWHsXy38FOf6A-17aLO1-VI",
-    title: "Organic Vessel Series",
-    by: "Studio Form",
-    type: "real" as const,
-  },
-  {
-    src: "https://lh3.googleusercontent.com/aida-public/AB6AXuDfkx5i9UpuDetx79ssJ8GzCR7rtAEzZhSmEqz1DEMLSAtxG63CLpS42YNgAsut3X88TM5biI-RtqiLUhXsMOWiIe4Sj8AjYZK2hwtf6C7CnMRtIgSNMABx76oOcuy8hQcBjIAE4w6Wyh5ulj5E9L1fBco3Z-r_j_WA-ns9Toh2WbmLOVZZzZLEfL2Jn4xoMylY1YfD5M8kcBNW0EtxlUbpQkGsTcja2vMkntz-1OBNXjH_O-bvn80ABCUOYP9stw5bDdkw6b1pd8s",
-    title: "The Grain Voice",
-    by: "Handcrafted Stories",
-    type: "real" as const,
-  },
-  {
-    src: "https://lh3.googleusercontent.com/aida-public/AB6AXuCUgI0k6j4a6IcZw1ujcfPQ5bzH67mwWERbEkwx_odlZK9uqOJFESIGZDTi4rStWRUgHpNZKRP6GNM4eiqO0JQq2H31i6oW0kxp6HuEGZU_72GygTAj8sJDKRIllH2AxIjzFHX1M9TKzQW1cPupzJ-U0cLQhN0imHUvEeqbHtmq9tKr5ZGqYi3tD1waZHSIeo2MSFO-ivXMGTP9_eNJKcYJbnOTJg_ct-03_R-mcUvuVbWlZQPMjfWDlED5IWbgA9HBL_dZQFz-KNU",
-    title: "Velvet Structures",
-    by: "Vogue Digital",
-    type: "ai" as const,
-  },
-  {
-    src: "https://lh3.googleusercontent.com/aida-public/AB6AXuBjKHKpnow-SDDmshYMOjm_4lrI0GOSrs2UoR9bt4_zGerEbGLnROU_BWYq17MckbC1ILtbmoLhW7VXmbkRaelrLd1b8surSDkec8Y4HfAMciKPNE3ofMewjo7HmmDVKWMIfsECLkYsF6jxziIBmcDAA5DeMZh1IOsh1sAte06Xxtwffe8XLUw2VJKZSmgH1BmXeUM9rVSYCVbq3_cYLoo2aQ4HdYezJuk9C89oo8wSiMrGy6p20mvcEtm6iMzxoYq9DQtzFOhJUsE",
-    title: "Morning Light Ritual",
-    by: "Clara Montes",
-    type: "real" as const,
+    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuDnCDzBJilpT3QbLdh5XujHe6DsjytXa8fNXxdDDbj-sYgZJjhr9zEHMnfVfVkUVHJmpmQog0avn_61bJdPy3GenBHbMmwilXFiCO1A_NkVGf3azD5tFLtkM3r4t1fCnUGn91Ruc4ahgzPohnRhF9yYz11StY97O45JCfXX3vZ9fwd0Ep1hVgf3InISxDo428T3gJcaEXjSzyb-Mqk0xFjUhN--V9LfPEabRt760VK6HvYpTW2ZswaM3cWG9a6Gstn1deAO39Tzqpw",
+    author: "Creative Hub",
+    contentType: "ai",
+    sourceName: "Aura",
+    sourceUrl: "#",
+    description: null, tags: "[]", status: "approved", matchScore: null, category: null, price: null, currency: null,
   },
 ];
 
@@ -51,7 +53,25 @@ export default function ExplorePage() {
   const [activeTab, setActiveTab] = useState<"foryou" | "trending">("foryou");
   const [contentFilter, setContentFilter] = useState<"all" | "real" | "ai">("all");
   const [searchMode, setSearchMode] = useState<"text" | "image" | "voice">("text");
-  const [showSearchModal, setShowSearchModal] = useState(false);
+  const [pins, setPins] = useState<Pin[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/pins?limit=50")
+      .then((res) => res.json())
+      .then((data) => {
+        setPins(data.pins && data.pins.length > 0 ? data.pins : fallbackCards);
+        setLoading(false);
+      })
+      .catch(() => {
+        setPins(fallbackCards);
+        setLoading(false);
+      });
+  }, []);
+
+  const filteredPins = pins.filter(
+    (pin) => contentFilter === "all" || pin.contentType === contentFilter
+  );
 
   return (
     <>
@@ -188,34 +208,36 @@ export default function ExplorePage() {
 
         {/* Masonry Grid */}
         <section className="masonry-grid">
-          {cards
-            .filter((card) => contentFilter === "all" || card.type === contentFilter)
-            .map((card) => (
-            <div key={card.title} className="masonry-item group relative">
-              <Link href="/item/walnut-lounge-chair">
+          {filteredPins.map((pin) => (
+            <div key={pin.id} className="masonry-item group relative">
+              <a href={pin.sourceUrl} target="_blank" rel="noopener noreferrer">
                 <div className="relative overflow-hidden rounded-xl bg-surface-container transition-all duration-500 group-hover:shadow-[0_20px_40px_-15px_rgba(69,22,70,0.15)] group-hover:-translate-y-1">
                   <img
-                    alt={card.title}
+                    alt={pin.title}
                     className="w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    src={card.src}
+                    src={pin.imageUrl}
                   />
                   {/* Content Type Badge */}
                   <div className="absolute top-3 left-3">
                     <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${
-                      card.type === "ai"
+                      pin.contentType === "ai"
                         ? "bg-violet-500/80 text-white"
                         : "bg-green-500/80 text-white"
                     }`}>
-                      {card.type === "ai" ? "AI Generated" : "Handmade"}
+                      {pin.contentType === "ai" ? "AI Generated" : "Handmade"}
+                    </span>
+                  </div>
+                  {/* Source Badge */}
+                  <div className="absolute top-3 right-3">
+                    <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/40 text-white backdrop-blur-md">
+                      {pin.sourceName}
                     </span>
                   </div>
                   {/* Hover Overlay */}
                   <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-between p-6">
                     <div className="flex justify-end gap-2">
                       <button className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-primary shadow-lg hover:bg-white transition-colors">
-                        <span className="material-symbols-outlined text-[20px]">
-                          bookmark
-                        </span>
+                        <span className="material-symbols-outlined text-[20px]">bookmark</span>
                       </button>
                     </div>
                     <div className="flex justify-between items-center">
@@ -225,9 +247,7 @@ export default function ExplorePage() {
                       <button className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-error shadow-lg hover:bg-white transition-colors">
                         <span
                           className="material-symbols-outlined text-[20px]"
-                          style={{
-                            fontVariationSettings: "'FILL' 1",
-                          }}
+                          style={{ fontVariationSettings: "'FILL' 1" }}
                         >
                           favorite
                         </span>
@@ -236,36 +256,45 @@ export default function ExplorePage() {
                   </div>
                 </div>
                 <div className="mt-4 px-2">
-                  <h3 className="text-on-background font-bold text-lg leading-tight">
-                    {card.title}
+                  <h3 className="text-on-background font-bold text-lg leading-tight line-clamp-2">
+                    {pin.title}
                   </h3>
                   <p className="text-on-surface-variant text-sm mt-1">
-                    By{" "}
-                    <span className="font-semibold text-primary">{card.by}</span>
+                    {pin.author ? (
+                      <>By <span className="font-semibold text-primary">{pin.author}</span></>
+                    ) : (
+                      <span className="font-semibold text-primary">{pin.sourceName}</span>
+                    )}
                   </p>
+                  {pin.price && (
+                    <p className="text-primary font-bold mt-1">
+                      {pin.currency || "$"}{pin.price.toFixed(2)}
+                    </p>
+                  )}
                 </div>
-              </Link>
+              </a>
             </div>
           ))}
         </section>
 
-        {/* Loading Indicator */}
-        <div className="flex flex-col items-center justify-center mt-20 gap-4">
-          <div className="flex gap-2">
-            <span className="w-2 h-2 rounded-full bg-primary-fixed-dim animate-bounce" />
-            <span
-              className="w-2 h-2 rounded-full bg-primary-fixed-dim animate-bounce"
-              style={{ animationDelay: "0.2s" }}
-            />
-            <span
-              className="w-2 h-2 rounded-full bg-primary-fixed-dim animate-bounce"
-              style={{ animationDelay: "0.4s" }}
-            />
+        {/* Loading / Empty State */}
+        {loading ? (
+          <div className="flex flex-col items-center justify-center mt-20 gap-4">
+            <div className="flex gap-2">
+              <span className="w-2 h-2 rounded-full bg-primary-fixed-dim animate-bounce" />
+              <span className="w-2 h-2 rounded-full bg-primary-fixed-dim animate-bounce" style={{ animationDelay: "0.2s" }} />
+              <span className="w-2 h-2 rounded-full bg-primary-fixed-dim animate-bounce" style={{ animationDelay: "0.4s" }} />
+            </div>
+            <p className="text-on-surface-variant/60 font-medium tracking-widest uppercase text-sm">
+              Curating more inspiration
+            </p>
           </div>
-          <p className="text-on-surface-variant/60 font-medium tracking-widest uppercase text-sm">
-            Curating more inspiration
-          </p>
-        </div>
+        ) : filteredPins.length === 0 ? (
+          <div className="flex flex-col items-center justify-center mt-20 gap-4">
+            <span className="material-symbols-outlined text-5xl text-on-surface-variant/30">search_off</span>
+            <p className="text-on-surface-variant/60 font-medium">No pins match this filter</p>
+          </div>
+        ) : null}
       </main>
 
       {/* FAB */}

@@ -42,3 +42,9 @@ next-env.d.ts
 write-page.mjs
 fetch-stitch.mjs
 stitch-screens/
+
+/src/generated/prisma
+
+# database files
+*.db
+*.db-journal
